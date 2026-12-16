@@ -8704,6 +8704,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NonogramManager
   nonogramSquarePrefab: {fileID: 5014980578359936410, guid: f0fbcf372a58a6d448f30d4e181f6a74, type: 3}
   nonogramContent: {fileID: 1805379032}
+  verticalContent: {fileID: 62888649}
+  verticalNumbers: {fileID: 211097231580315108, guid: c1eeddc8e3d6266408503c04897ae0a5, type: 3}
+  horizontalContent: {fileID: 510472738}
+  horizontalNumbers: {fileID: 163258699534183632, guid: 70817ee8871e7e94b8d34c5a670cd283, type: 3}
   nonogramHeight: 780
   nonogramWidth: 780
   nonogramSpace: 10

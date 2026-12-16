@@ -1,5 +1,7 @@
 using Newtonsoft.Json;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class NonogramManager : MonoBehaviour
@@ -18,7 +20,25 @@ public class NonogramManager : MonoBehaviour
     [SerializeField] private int nonogramSpace = 10;
 
     private NonogramInfo currentNonogram;
+    private NonogramSquare[,] squares;
 
+    private enum DragDirection
+    {
+        None,
+        Horizontal,
+        Vertical
+    }
+
+    private bool isDragging;
+    private int dragStartX;
+    private int dragStartY;
+
+    private DragDirection dragDirection = DragDirection.None;
+
+    private NonogramSquare.SquareState dragState;
+
+    private List<NonogramSquare> previewedSquares = new List<NonogramSquare>();
+    private NonogramSquare.SquareState dragInitialState;
 
     private void Start()
     {
@@ -39,20 +59,26 @@ public class NonogramManager : MonoBehaviour
     public void InitiateNonogram(NonogramInfo info)
     {
         currentNonogram = info;
-        // Clear previous content
+
         ClearContent(nonogramContent);
         ClearContent(verticalContent);
         ClearContent(horizontalContent);
 
-        // Spawn board squares
+        squares = new NonogramSquare[info.sizeX, info.sizeY];
+
         for (int y = 0; y < info.sizeY; y++)
         {
             for (int x = 0; x < info.sizeX; x++)
             {
-                GameObject squareObject = Instantiate(nonogramSquarePrefab, nonogramContent);
+                GameObject squareObject =
+                    Instantiate(nonogramSquarePrefab, nonogramContent);
 
-                NonogramSquare square = squareObject.GetComponent<NonogramSquare>();
+                NonogramSquare square =
+                    squareObject.GetComponent<NonogramSquare>();
+
                 square.Initialize(x, y, this);
+
+                squares[x, y] = square;
             }
         }
 
@@ -73,6 +99,151 @@ public class NonogramManager : MonoBehaviour
             NonogramNumbers numbers = numbersObject.GetComponent<NonogramNumbers>();
             numbers.SetNumbers(info.GetRowNumbers(y));
         }
+    }
+
+    private void Update()
+    {
+        if (!isDragging)
+            return;
+
+        if (Mouse.current.leftButton.wasReleasedThisFrame || Mouse.current.rightButton.wasReleasedThisFrame)
+        {
+            EndDrag();
+        }
+    }
+
+    public void StartDrag(int x, int y, UnityEngine.EventSystems.PointerEventData.InputButton button)
+    {
+        if (isDragging)
+            return;
+
+        isDragging = true;
+
+        dragStartX = x;
+        dragStartY = y;
+
+        dragDirection = DragDirection.None;
+
+        NonogramSquare.SquareState currentState = squares[x, y].CurrentState;
+
+        dragInitialState = currentState;
+
+        if (button == UnityEngine.EventSystems.PointerEventData.InputButton.Left)
+        {
+            dragState = currentState == NonogramSquare.SquareState.Filled ? NonogramSquare.SquareState.Empty : NonogramSquare.SquareState.Filled;
+        }
+        else if (button == UnityEngine.EventSystems.PointerEventData.InputButton.Right)
+        {
+            dragState = currentState == NonogramSquare.SquareState.Crossed ? NonogramSquare.SquareState.Empty : NonogramSquare.SquareState.Crossed;
+        }
+        else
+        {
+            isDragging = false;
+            return;
+        }
+
+        UpdatePreview(x, y);
+    }
+
+    public void UpdateDrag(int x, int y)
+    {
+        if (!isDragging)
+            return;
+
+        // Determine drag direction on first movement
+        if (dragDirection == DragDirection.None)
+        {
+            if (x != dragStartX && y == dragStartY)
+            {
+                dragDirection = DragDirection.Horizontal;
+            }
+            else if (y != dragStartY && x == dragStartX)
+            {
+                dragDirection = DragDirection.Vertical;
+            }
+            else if (x != dragStartX || y != dragStartY)
+            {
+                return;
+            }
+        }
+
+        // Only allow movement along the selected axis
+        if (dragDirection == DragDirection.Horizontal && y != dragStartY)
+            return;
+
+        if (dragDirection == DragDirection.Vertical && x != dragStartX)
+            return;
+
+        UpdatePreview(x, y);
+    }
+
+    private void UpdatePreview(int x, int y)
+    {
+        ClearPreview();
+
+        int start = dragDirection == DragDirection.Vertical
+            ? dragStartY : dragStartX;
+
+        int end = dragDirection == DragDirection.Vertical
+            ? y : x;
+
+        int min = Mathf.Min(start, end);
+        int max = Mathf.Max(start, end);
+
+        if (dragDirection == DragDirection.None)
+        {
+            squares[dragStartX, dragStartY].SetPreview(dragState);
+            previewedSquares.Add(squares[dragStartX, dragStartY]);
+            return;
+        }
+
+        for (int i = min; i <= max; i++)
+        {
+            NonogramSquare square;
+
+            if (dragDirection == DragDirection.Horizontal)
+                square = squares[i, dragStartY];
+            else
+                square = squares[dragStartX, i];
+
+            // Only preview squares with the same original state
+            if (square.CurrentState != dragInitialState)
+                continue;
+
+            square.SetPreview(dragState);
+            previewedSquares.Add(square);
+        }
+    }
+
+    private void ClearPreview()
+    {
+        foreach (NonogramSquare square in previewedSquares)
+        {
+            square.ClearPreview();
+        }
+
+        previewedSquares.Clear();
+    }
+
+    private void EndDrag()
+    {
+        if (!isDragging)
+            return;
+
+        isDragging = false;
+
+        foreach (NonogramSquare square in previewedSquares)
+        {
+            int x = square.GetX();
+            int y = square.GetY();
+
+            square.SetState(dragState);
+
+            CheckSquare(x, y, dragState);
+        }
+
+        ClearPreview();
+        dragDirection = DragDirection.None;
     }
 
     public void CheckSquare(int x, int y, NonogramSquare.SquareState state)
