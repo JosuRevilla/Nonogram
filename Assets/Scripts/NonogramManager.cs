@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using static UnityEngine.Rendering.DebugUI.Table;
 
 public class NonogramManager : MonoBehaviour
 {
@@ -18,6 +19,9 @@ public class NonogramManager : MonoBehaviour
     [SerializeField] private int nonogramHeight = 780;
     [SerializeField] private int nonogramWidth = 780;
     [SerializeField] private int nonogramSpace = 10;
+
+    private NonogramNumbers[] verticalNumberDisplays;
+    private NonogramNumbers[] horizontalNumberDisplays;
 
     private NonogramInfo currentNonogram;
     private NonogramSquare[,] squares;
@@ -60,6 +64,9 @@ public class NonogramManager : MonoBehaviour
     {
         currentNonogram = info;
 
+        verticalNumberDisplays = new NonogramNumbers[info.sizeX];
+        horizontalNumberDisplays = new NonogramNumbers[info.sizeY];
+
         ClearContent(nonogramContent);
         ClearContent(verticalContent);
         ClearContent(horizontalContent);
@@ -70,11 +77,8 @@ public class NonogramManager : MonoBehaviour
         {
             for (int x = 0; x < info.sizeX; x++)
             {
-                GameObject squareObject =
-                    Instantiate(nonogramSquarePrefab, nonogramContent);
-
-                NonogramSquare square =
-                    squareObject.GetComponent<NonogramSquare>();
+                GameObject squareObject = Instantiate(nonogramSquarePrefab, nonogramContent);
+                NonogramSquare square = squareObject.GetComponent<NonogramSquare>();
 
                 square.Initialize(x, y, this);
 
@@ -86,17 +90,21 @@ public class NonogramManager : MonoBehaviour
 
         for (int x = 0; x < info.sizeX; x++)
         {
-            GameObject numbersObject = Instantiate(horizontalNumbers, horizontalContent);
-
+            GameObject numbersObject = Instantiate(verticalNumbers, verticalContent);
             NonogramNumbers numbers = numbersObject.GetComponent<NonogramNumbers>();
+
+            verticalNumberDisplays[x] = numbers;
+
             numbers.SetNumbers(info.GetColumnNumbers(x));
         }
 
         for (int y = 0; y < info.sizeY; y++)
         {
-            GameObject numbersObject = Instantiate(verticalNumbers, verticalContent);
-
+            GameObject numbersObject = Instantiate(horizontalNumbers, horizontalContent);
             NonogramNumbers numbers = numbersObject.GetComponent<NonogramNumbers>();
+
+            horizontalNumberDisplays[y] = numbers;
+
             numbers.SetNumbers(info.GetRowNumbers(y));
         }
     }
@@ -150,7 +158,6 @@ public class NonogramManager : MonoBehaviour
         if (!isDragging)
             return;
 
-        // Determine drag direction on first movement
         if (dragDirection == DragDirection.None)
         {
             if (x != dragStartX && y == dragStartY)
@@ -167,7 +174,6 @@ public class NonogramManager : MonoBehaviour
             }
         }
 
-        // Only allow movement along the selected axis
         if (dragDirection == DragDirection.Horizontal && y != dragStartY)
             return;
 
@@ -181,11 +187,9 @@ public class NonogramManager : MonoBehaviour
     {
         ClearPreview();
 
-        int start = dragDirection == DragDirection.Vertical
-            ? dragStartY : dragStartX;
+        int start = dragDirection == DragDirection.Vertical ? dragStartY : dragStartX;
 
-        int end = dragDirection == DragDirection.Vertical
-            ? y : x;
+        int end = dragDirection == DragDirection.Vertical ? y : x;
 
         int min = Mathf.Min(start, end);
         int max = Mathf.Max(start, end);
@@ -206,7 +210,6 @@ public class NonogramManager : MonoBehaviour
             else
                 square = squares[dragStartX, i];
 
-            // Only preview squares with the same original state
             if (square.CurrentState != dragInitialState)
                 continue;
 
@@ -240,6 +243,9 @@ public class NonogramManager : MonoBehaviour
             square.SetState(dragState);
 
             CheckSquare(x, y, dragState);
+
+            RefreshRowNumbers(y);
+            RefreshColumnNumbers(x);
         }
 
         ClearPreview();
@@ -298,5 +304,69 @@ public class NonogramManager : MonoBehaviour
 
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = sizeX;
+    }
+
+    private void RefreshRowNumbers(int row)
+    {
+        List<int> markedRuns = GetMarkedRowRuns(row);
+        verticalNumberDisplays[row].UpdateCompletedNumbers(markedRuns);
+    }
+
+    private void RefreshColumnNumbers(int column)
+    {
+        List<int> markedRuns = GetMarkedColumnRuns(column);
+        horizontalNumberDisplays[column].UpdateCompletedNumbers(markedRuns);
+    }
+
+    private List<int> GetMarkedRowRuns(int row)
+    {
+        List<int> runs = new List<int>();
+        int consecutiveFilled = 0;
+
+        for (int x = 0; x < currentNonogram.sizeX; x++)
+        {
+            if (squares[x, row].CurrentState == NonogramSquare.SquareState.Filled)
+            {
+                consecutiveFilled++;
+            }
+            else if (consecutiveFilled > 0)
+            {
+                runs.Add(consecutiveFilled);
+                consecutiveFilled = 0;
+            }
+        }
+
+        if (consecutiveFilled > 0)
+        {
+            runs.Add(consecutiveFilled);
+        }
+
+        return runs;
+    }
+
+    private List<int> GetMarkedColumnRuns(int column)
+    {
+        List<int> runs = new List<int>();
+        int consecutiveFilled = 0;
+
+        for (int y = 0; y < currentNonogram.sizeY; y++)
+        {
+            if (squares[column, y].CurrentState == NonogramSquare.SquareState.Filled)
+            {
+                consecutiveFilled++;
+            }
+            else if (consecutiveFilled > 0)
+            {
+                runs.Add(consecutiveFilled);
+                consecutiveFilled = 0;
+            }
+        }
+
+        if (consecutiveFilled > 0)
+        {
+            runs.Add(consecutiveFilled);
+        }
+
+        return runs;
     }
 }

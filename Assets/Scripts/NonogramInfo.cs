@@ -1,6 +1,7 @@
 
 using System;
 using System.Collections.Generic;
+using static UnityEngine.Rendering.DebugUI.Table;
 
 [Serializable]
 public class NonogramInfo
@@ -12,19 +13,19 @@ public class NonogramInfo
 
     public List<int> GetRowNumbers(int row)
     {
-        return GetLineNumbers(solution[row]);
+        List<bool> rowCells = new List<bool>();
+
+        for (int y = 0; y < sizeY; y++)
+        {
+            rowCells.Add(solution[y][row]);
+        }
+
+        return GetLineNumbers(rowCells);
     }
 
     public List<int> GetColumnNumbers(int column)
     {
-        List<bool> columnCells = new List<bool>();
-
-        for (int y = 0; y < sizeY; y++)
-        {
-            columnCells.Add(solution[y][column]);
-        }
-
-        return GetLineNumbers(columnCells);
+        return GetLineNumbers(solution[column]);
     }
 
     private List<int> GetLineNumbers(List<bool> line)
@@ -45,7 +46,6 @@ public class NonogramInfo
             }
         }
 
-        // Add last block if the line ends with filled cells
         if (consecutiveFilled > 0)
         {
             numbers.Add(consecutiveFilled);

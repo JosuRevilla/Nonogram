@@ -9139,6 +9139,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1156970646999264573, guid: c1eeddc8e3d6266408503c04897ae0a5, type: 3}
+      propertyPath: m_VerticalAlignment
+      value: 512
+      objectReference: {fileID: 0}
     - target: {fileID: 1909731979038299781, guid: c1eeddc8e3d6266408503c04897ae0a5, type: 3}
       propertyPath: m_Name
       value: Number
