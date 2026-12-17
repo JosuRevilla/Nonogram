@@ -10,18 +10,18 @@ public class NonogramManager : MonoBehaviour
     [Header("References")]
     [SerializeField] private GameObject nonogramSquarePrefab;
     [SerializeField] private Transform nonogramContent;
-    [SerializeField] private Transform verticalContent;
-    [SerializeField] private GameObject verticalNumbers;
-    [SerializeField] private Transform horizontalContent;
-    [SerializeField] private GameObject horizontalNumbers;
+    [SerializeField] private Transform rowsContent;
+    [SerializeField] private GameObject rowsNumbers;
+    [SerializeField] private Transform columnsContent;
+    [SerializeField] private GameObject columnsNumbers;
 
 
     [SerializeField] private int nonogramHeight = 780;
     [SerializeField] private int nonogramWidth = 780;
     [SerializeField] private int nonogramSpace = 10;
 
-    private NonogramNumbers[] verticalNumberDisplays;
-    private NonogramNumbers[] horizontalNumberDisplays;
+    private NonogramNumbers[] rowsNumberDisplays;
+    private NonogramNumbers[] columnsNumberDisplays;
 
     private NonogramInfo currentNonogram;
     private NonogramSquare[,] squares;
@@ -64,12 +64,12 @@ public class NonogramManager : MonoBehaviour
     {
         currentNonogram = info;
 
-        verticalNumberDisplays = new NonogramNumbers[info.sizeX];
-        horizontalNumberDisplays = new NonogramNumbers[info.sizeY];
+        rowsNumberDisplays = new NonogramNumbers[info.sizeX];
+        columnsNumberDisplays = new NonogramNumbers[info.sizeY];
 
         ClearContent(nonogramContent);
-        ClearContent(verticalContent);
-        ClearContent(horizontalContent);
+        ClearContent(rowsContent);
+        ClearContent(columnsContent);
 
         squares = new NonogramSquare[info.sizeX, info.sizeY];
 
@@ -90,19 +90,19 @@ public class NonogramManager : MonoBehaviour
 
         for (int x = 0; x < info.sizeX; x++)
         {
-            GameObject numbersObject = Instantiate(verticalNumbers, verticalContent);
+            GameObject numbersObject = Instantiate(rowsNumbers, rowsContent);
             NonogramNumbers numbers = numbersObject.GetComponent<NonogramNumbers>();
 
-            verticalNumberDisplays[x] = numbers;
+            rowsNumberDisplays[x] = numbers;
             numbers.SetNumbers(info.GetColumnNumbers(x));
         }
 
         for (int y = 0; y < info.sizeY; y++)
         {
-            GameObject numbersObject = Instantiate(horizontalNumbers, horizontalContent);
+            GameObject numbersObject = Instantiate(columnsNumbers, columnsContent);
             NonogramNumbers numbers = numbersObject.GetComponent<NonogramNumbers>();
 
-            horizontalNumberDisplays[y] = numbers;
+            columnsNumberDisplays[y] = numbers;
             numbers.SetNumbers(info.GetRowNumbers(y));
         }
     }
@@ -317,16 +317,16 @@ public class NonogramManager : MonoBehaviour
     {
         List<bool> completed = GetCompletedClues(true, row, out bool isPossible);
 
-        verticalNumberDisplays[row].UpdateCompletedNumbers(completed);
-        verticalNumberDisplays[row].SetPossible(isPossible);
+        rowsNumberDisplays[row].UpdateCompletedNumbers(completed);
+        rowsNumberDisplays[row].SetPossible(isPossible);
     }
 
     private void RefreshColumnNumbers(int column)
     {
         List<bool> completed = GetCompletedClues(false, column, out bool isPossible);
 
-        horizontalNumberDisplays[column].UpdateCompletedNumbers(completed);
-        horizontalNumberDisplays[column].SetPossible(isPossible);
+        columnsNumberDisplays[column].UpdateCompletedNumbers(completed);
+        columnsNumberDisplays[column].SetPossible(isPossible);
     }
 
     private List<bool> GetCompletedClues(bool isRow, int lineIndex, out bool isPossible)
