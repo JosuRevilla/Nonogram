@@ -1,0 +1,12 @@
+{
+  "nonogramName": "SimpleNonogram",
+  "sizeX": 5,
+  "sizeY": 5,
+  "solution": [
+    [false, false, true, false, false],
+    [false, true, true, true, false],
+    [true, true, true, true, true],
+    [false, true, true, true, false],
+    [false, false, true, false, false]
+  ]
+}

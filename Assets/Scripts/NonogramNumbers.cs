@@ -11,6 +11,7 @@ public class NonogramNumbers : MonoBehaviour
 
     private List<int> clueNumbers = new List<int>();
     private List<GameObject> strikeLines = new List<GameObject>();
+    private List<TextMeshProUGUI> numberLines = new List<TextMeshProUGUI>();
 
     public void SetNumbers(List<int> numbers)
     {
@@ -22,6 +23,7 @@ public class NonogramNumbers : MonoBehaviour
 
         clueNumbers = new List<int>(numbers);
         strikeLines.Clear();
+        numberLines.Clear();
 
         // Spawn numbers
         foreach (int number in clueNumbers)
@@ -30,6 +32,7 @@ public class NonogramNumbers : MonoBehaviour
 
             TextMeshProUGUI numberText = numberObject.GetComponentInChildren<TextMeshProUGUI>();
             numberText.text = number.ToString();
+            numberLines.Add(numberText);
 
             Transform strike = numberObject.transform.Find("StrikeThrough");
 
@@ -46,34 +49,22 @@ public class NonogramNumbers : MonoBehaviour
         }
     }
 
-    public void UpdateCompletedNumbers(List<int> markedRuns)
+    public void UpdateCompletedNumbers(List<bool> completedClues)
     {
-        for (int i = 0; i < clueNumbers.Count; i++)
+        for (int i = 0; i < strikeLines.Count; i++)
         {
-            int number = clueNumbers[i];
-
-            int expectedCount = CountOccurrences(clueNumbers, number);
-            int markedCount = CountOccurrences(markedRuns, number);
-
-            bool completed = expectedCount == markedCount;
+            bool completed = i < completedClues.Count && completedClues[i];
 
             if (strikeLines[i] != null)
-            {
                 strikeLines[i].SetActive(completed);
-            }
         }
     }
 
-    private int CountOccurrences(List<int> numbers, int target)
+    public void SetPossible(bool isPossible)
     {
-        int count = 0;
-
-        foreach (int number in numbers)
+        for (int i = 0; i < numberLines.Count; i++)
         {
-            if (number == target)
-                count++;
+            numberLines[i].color = isPossible ? Color.black : Color.red;
         }
-
-        return count;
     }
 }

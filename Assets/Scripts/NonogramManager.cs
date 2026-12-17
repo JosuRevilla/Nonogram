@@ -46,7 +46,7 @@ public class NonogramManager : MonoBehaviour
 
     private void Start()
     {
-        TextAsset json = Resources.Load<TextAsset>("Nonograms/Heart");
+        TextAsset json = Resources.Load<TextAsset>("Nonograms/Skull");
 
         NonogramInfo info = JsonConvert.DeserializeObject<NonogramInfo>(json.text);
 
@@ -94,7 +94,6 @@ public class NonogramManager : MonoBehaviour
             NonogramNumbers numbers = numbersObject.GetComponent<NonogramNumbers>();
 
             verticalNumberDisplays[x] = numbers;
-
             numbers.SetNumbers(info.GetColumnNumbers(x));
         }
 
@@ -104,7 +103,6 @@ public class NonogramManager : MonoBehaviour
             NonogramNumbers numbers = numbersObject.GetComponent<NonogramNumbers>();
 
             horizontalNumberDisplays[y] = numbers;
-
             numbers.SetNumbers(info.GetRowNumbers(y));
         }
     }
@@ -235,6 +233,9 @@ public class NonogramManager : MonoBehaviour
 
         isDragging = false;
 
+        HashSet<int> changedRows = new HashSet<int>();
+        HashSet<int> changedColumns = new HashSet<int>();
+
         foreach (NonogramSquare square in previewedSquares)
         {
             int x = square.GetX();
@@ -244,9 +245,15 @@ public class NonogramManager : MonoBehaviour
 
             CheckSquare(x, y, dragState);
 
-            RefreshRowNumbers(y);
-            RefreshColumnNumbers(x);
+            changedRows.Add(y);
+            changedColumns.Add(x);
         }
+
+        foreach (int row in changedRows)
+            RefreshRowNumbers(row);
+
+        foreach (int column in changedColumns)
+            RefreshColumnNumbers(column);
 
         ClearPreview();
         dragDirection = DragDirection.None;
@@ -308,65 +315,219 @@ public class NonogramManager : MonoBehaviour
 
     private void RefreshRowNumbers(int row)
     {
-        List<int> markedRuns = GetMarkedRowRuns(row);
-        verticalNumberDisplays[row].UpdateCompletedNumbers(markedRuns);
+        List<bool> completed = GetCompletedClues(true, row, out bool isPossible);
+
+        verticalNumberDisplays[row].UpdateCompletedNumbers(completed);
+        verticalNumberDisplays[row].SetPossible(isPossible);
     }
 
     private void RefreshColumnNumbers(int column)
     {
-        List<int> markedRuns = GetMarkedColumnRuns(column);
-        horizontalNumberDisplays[column].UpdateCompletedNumbers(markedRuns);
+        List<bool> completed = GetCompletedClues(false, column, out bool isPossible);
+
+        horizontalNumberDisplays[column].UpdateCompletedNumbers(completed);
+        horizontalNumberDisplays[column].SetPossible(isPossible);
     }
 
-    private List<int> GetMarkedRowRuns(int row)
+    private List<bool> GetCompletedClues(bool isRow, int lineIndex, out bool isPossible)
     {
-        List<int> runs = new List<int>();
-        int consecutiveFilled = 0;
+        int lineLength = isRow ? currentNonogram.sizeX : currentNonogram.sizeY;
 
-        for (int x = 0; x < currentNonogram.sizeX; x++)
+        List<int> clueNumbers = isRow ? currentNonogram.GetColumnNumbers(lineIndex) : currentNonogram.GetRowNumbers(lineIndex);
+
+        bool[] filled = new bool[lineLength];
+        bool[] crossed = new bool[lineLength];
+
+        for (int i = 0; i < lineLength; i++)
         {
-            if (squares[x, row].CurrentState == NonogramSquare.SquareState.Filled)
-            {
-                consecutiveFilled++;
-            }
-            else if (consecutiveFilled > 0)
-            {
-                runs.Add(consecutiveFilled);
-                consecutiveFilled = 0;
-            }
+            NonogramSquare square = isRow ? squares[i, lineIndex] : squares[lineIndex, i];
+
+            filled[i] = square.CurrentState == NonogramSquare.SquareState.Filled;
+            crossed[i] = square.CurrentState == NonogramSquare.SquareState.Crossed;
         }
 
-        if (consecutiveFilled > 0)
-        {
-            runs.Add(consecutiveFilled);
-        }
-
-        return runs;
+        return FindCompletedClues(clueNumbers, filled, crossed, out isPossible);
     }
 
-    private List<int> GetMarkedColumnRuns(int column)
+    private List<bool> FindCompletedClues(List<int> clues, bool[] filled, bool[] crossed, out bool isPossible)
     {
-        List<int> runs = new List<int>();
-        int consecutiveFilled = 0;
+        int lineLength = filled.Length;
+        int clueCount = clues.Count;
 
-        for (int y = 0; y < currentNonogram.sizeY; y++)
+        isPossible = false;
+
+        List<bool> completed = new List<bool>();
+
+        for (int i = 0; i < clueCount; i++)
+            completed.Add(false);
+
+        if (clueCount == 0)
         {
-            if (squares[column, y].CurrentState == NonogramSquare.SquareState.Filled)
+            isPossible = true;
+
+            for (int i = 0; i < lineLength; i++)
             {
-                consecutiveFilled++;
+                if (filled[i])
+                {
+                    isPossible = false;
+                    break;
+                }
             }
-            else if (consecutiveFilled > 0)
+
+            return completed;
+        }
+
+        int[] filledPrefix = new int[lineLength + 1];
+        int[] crossedPrefix = new int[lineLength + 1];
+
+        for (int i = 0; i < lineLength; i++)
+        {
+            filledPrefix[i + 1] = filledPrefix[i] + (filled[i] ? 1 : 0);
+            crossedPrefix[i + 1] = crossedPrefix[i] + (crossed[i] ? 1 : 0);
+        }
+
+        bool[,] allowedStarts = new bool[clueCount, lineLength];
+
+        for (int i = 0; i < clueCount; i++)
+        {
+            int clueLength = clues[i];
+
+            if (clueLength <= 0)
+                continue;
+
+            for (int start = 0; start + clueLength <= lineLength; start++)
             {
-                runs.Add(consecutiveFilled);
-                consecutiveFilled = 0;
+                int end = start + clueLength;
+
+                bool containsCrossed = crossedPrefix[end] - crossedPrefix[start] > 0;
+
+                allowedStarts[i, start] = !containsCrossed;
             }
         }
 
-        if (consecutiveFilled > 0)
+        bool[,] forward = new bool[clueCount, lineLength];
+
+        for (int i = 0; i < clueCount; i++)
         {
-            runs.Add(consecutiveFilled);
+            int clueLength = clues[i];
+
+            if (clueLength <= 0)
+                continue;
+
+            for (int start = 0; start + clueLength <= lineLength; start++)
+            {
+                if (!allowedStarts[i, start])
+                    continue;
+
+                if (i == 0)
+                {
+                    forward[i, start] = filledPrefix[start] == 0;
+                }
+                else
+                {
+                    int previousLength = clues[i - 1];
+
+                    for (int previousStart = 0; previousStart + previousLength <= lineLength; previousStart++)
+                    {
+                        if (!forward[i - 1, previousStart])
+                            continue;
+
+                        if (CanFollowClue( previousStart, previousLength, start, filledPrefix))
+                        {
+                            forward[i, start] = true;
+                            break;
+                        }
+                    }
+                }
+            }
         }
 
-        return runs;
+        bool[,] backward = new bool[clueCount, lineLength];
+
+        for (int i = clueCount - 1; i >= 0; i--)
+        {
+            int clueLength = clues[i];
+
+            if (clueLength <= 0)
+                continue;
+
+            for (int start = 0; start + clueLength <= lineLength; start++)
+            {
+                if (!allowedStarts[i, start])
+                    continue;
+
+                if (i == clueCount - 1)
+                {
+                    int end = start + clueLength;
+
+                    backward[i, start] = filledPrefix[lineLength] - filledPrefix[end] == 0;
+                }
+                else
+                {
+                    int nextLength = clues[i + 1];
+
+                    for (int nextStart = 0; nextStart + nextLength <= lineLength; nextStart++)
+                    {
+                        if (!backward[i + 1, nextStart])
+                            continue;
+
+                        if (CanFollowClue(start, clueLength, nextStart, filledPrefix))
+                        {
+                            backward[i, start] = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        for (int i = 0; i < clueCount; i++)
+        {
+            int clueLength = clues[i];
+
+            int possibleStart = -1;
+            int possibleCount = 0;
+
+            for (int start = 0; start + clueLength <= lineLength; start++)
+            {
+                if (forward[i, start] && backward[i, start])
+                {
+                    isPossible = true;
+
+                    possibleStart = start;
+                    possibleCount++;
+                }
+            }
+
+            if (possibleCount != 1)
+                continue;
+
+            bool allFilled = true;
+
+            for (int j = possibleStart; j < possibleStart + clueLength; j++)
+            {
+                if (!filled[j])
+                {
+                    allFilled = false;
+                    break;
+                }
+            }
+
+            completed[i] = allFilled;
+        }
+
+        return completed;
+    }
+
+    private bool CanFollowClue(int previousStart, int previousLength, int nextStart, int[] filledPrefix)
+    {
+        int previousEnd = previousStart + previousLength;
+
+        if (nextStart < previousEnd + 1)
+            return false;
+
+        int filledBetween = filledPrefix[nextStart] - filledPrefix[previousEnd];
+
+        return filledBetween == 0;
     }
 }
