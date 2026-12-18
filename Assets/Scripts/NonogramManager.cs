@@ -17,6 +17,7 @@ public class NonogramManager : MonoBehaviour
     [SerializeField] private GameObject columnsNumbers;
     [SerializeField] private TextMeshProUGUI titleText;
 
+    [Header("Numbers")]
     [SerializeField] private int nonogramHeight = 780;
     [SerializeField] private int nonogramWidth = 780;
     [SerializeField] private int nonogramSpace = 10;
@@ -78,7 +79,9 @@ public class NonogramManager : MonoBehaviour
         {
             for (int x = 0; x < info.sizeX; x++)
             {
-                GameObject squareObject = Instantiate(nonogramSquarePrefab, nonogramContent);
+                Transform squareObject = ObjectPool.Instance.GetObject(nonogramSquarePrefab);
+                squareObject.SetParent(nonogramContent);
+                //GameObject squareObject = Instantiate(nonogramSquarePrefab, nonogramContent);
                 NonogramSquare square = squareObject.GetComponent<NonogramSquare>();
 
                 square.Initialize(x, y, this);
@@ -93,7 +96,9 @@ public class NonogramManager : MonoBehaviour
 
         for (int x = 0; x < info.sizeX; x++)
         {
-            GameObject numbersObject = Instantiate(rowsNumbers, rowsContent);
+            Transform numbersObject = ObjectPool.Instance.GetObject(rowsNumbers);
+            numbersObject.SetParent(rowsContent);
+            //GameObject numbersObject = Instantiate(rowsNumbers, rowsContent);
             NonogramNumbers numbers = numbersObject.GetComponent<NonogramNumbers>();
 
             rowsNumberDisplays[x] = numbers;
@@ -102,7 +107,9 @@ public class NonogramManager : MonoBehaviour
 
         for (int y = 0; y < info.sizeY; y++)
         {
-            GameObject numbersObject = Instantiate(columnsNumbers, columnsContent);
+            Transform numbersObject = ObjectPool.Instance.GetObject(columnsNumbers);
+            numbersObject.SetParent(columnsContent);
+            //GameObject numbersObject = Instantiate(columnsNumbers, columnsContent);
             NonogramNumbers numbers = numbersObject.GetComponent<NonogramNumbers>();
 
             columnsNumberDisplays[y] = numbers;
@@ -303,22 +310,26 @@ public class NonogramManager : MonoBehaviour
     {
         foreach (Transform child in content)
         {
-            Destroy(child.gameObject);
+            ObjectPool.Instance.ReturnObject(child);
+            //Destroy(child.gameObject);
         }
     }
 
-    public void InitiateNonogram(int sizeX, int sizeY)
+    private void InitiateNonogram(int sizeX, int sizeY)
     {
         foreach (Transform child in nonogramContent)
         {
-            Destroy(child.gameObject);
+            ObjectPool.Instance.ReturnObject(child);
+            //Destroy(child.gameObject);
         }
 
         for (int y = 0; y < sizeY; y++)
         {
             for (int x = 0; x < sizeX; x++)
             {
-                Instantiate(nonogramSquarePrefab, nonogramContent);
+                Transform square = ObjectPool.Instance.GetObject(nonogramSquarePrefab);
+                square.SetParent(nonogramContent);
+                //Instantiate(nonogramSquarePrefab, nonogramContent);
             }
         }
 
