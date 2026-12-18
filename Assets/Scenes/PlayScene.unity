@@ -939,12 +939,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 42
+  m_fontSize: 46
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
   m_fontSizeMin: 18
-  m_fontSizeMax: 42
+  m_fontSizeMax: 46
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -8708,6 +8708,7 @@ MonoBehaviour:
   rowsNumbers: {fileID: 211097231580315108, guid: c1eeddc8e3d6266408503c04897ae0a5, type: 3}
   columnsContent: {fileID: 510472738}
   columnsNumbers: {fileID: 163258699534183632, guid: 70817ee8871e7e94b8d34c5a670cd283, type: 3}
+  titleText: {fileID: 245834182}
   nonogramHeight: 780
   nonogramWidth: 780
   nonogramSpace: 10

@@ -1,5 +1,6 @@
 using Newtonsoft.Json;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -14,7 +15,7 @@ public class NonogramManager : MonoBehaviour
     [SerializeField] private GameObject rowsNumbers;
     [SerializeField] private Transform columnsContent;
     [SerializeField] private GameObject columnsNumbers;
-
+    [SerializeField] private TextMeshProUGUI titleText;
 
     [SerializeField] private int nonogramHeight = 780;
     [SerializeField] private int nonogramWidth = 780;
@@ -85,6 +86,8 @@ public class NonogramManager : MonoBehaviour
                 squares[x, y] = square;
             }
         }
+
+        titleText.text = info.nonogramName;
 
         SetNonogramGrid(info.sizeX, info.sizeY);
 
@@ -243,7 +246,7 @@ public class NonogramManager : MonoBehaviour
 
             square.SetState(dragState);
 
-            CheckSquare(x, y, dragState);
+            //CheckSquare(x, y, dragState);
 
             changedRows.Add(y);
             changedColumns.Add(x);
@@ -257,6 +260,7 @@ public class NonogramManager : MonoBehaviour
 
         ClearPreview();
         dragDirection = DragDirection.None;
+        CheckNonogramCompleted();
     }
 
     public void CheckSquare(int x, int y, NonogramSquare.SquareState state)
@@ -271,6 +275,28 @@ public class NonogramManager : MonoBehaviour
         {
             Debug.Log(!solution ? $"Correct! Position: {x}, {y}" : $"Incorrect! Position: {x}, {y}");
         }
+    }
+
+    private void CheckNonogramCompleted()
+    {
+        for (int y = 0; y < currentNonogram.sizeY; y++)
+        {
+            for (int x = 0; x < currentNonogram.sizeX; x++)
+            {
+                bool solution = currentNonogram.solution[y][x];
+
+                if (solution)
+                {
+                    NonogramSquare.SquareState currentState = squares[x, y].CurrentState;
+                    if (currentState != NonogramSquare.SquareState.Filled)
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+        
+        Debug.Log("NONOGRAM COMPLETED!");
     }
 
     private void ClearContent(Transform content)
